@@ -1,0 +1,33 @@
+{
+  "name": "bikeframe-designer-pro",
+  "version": "1.0.0",
+  "description": "Advanced Road Bike Frame Design Platform for manufacturers in partnership with Cannondale",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "dev": "python3 -m http.server 8000"
+  },
+  "keywords": [
+    "bicycle",
+    "bike",
+    "frame",
+    "design",
+    "FEA",
+    "road-bike",
+    "cannondale",
+    "parametric-design",
+    "engineering"
+  ],
+  "author": "BikeFrame Designer Pro Team",
+  "license": "PROPRIETARY",
+  "dependencies": {},
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/bikeframe-designer-pro"
+  },
+  "engines": {
+    "node": ">=14.0.0",
+    "python": ">=3.6"
+  }
+}

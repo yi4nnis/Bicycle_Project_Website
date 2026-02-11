@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>3D Test - Simple Loader</title>
+    <style>
+        body { margin: 0; background: #000; color: #fff; font-family: monospace; }
+        #status { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            background: rgba(0,0,0,0.8); 
+            padding: 20px; 
+            border-radius: 8px;
+            z-index: 100;
+        }
+        #container { width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <div id="status">
+        <h2>🔍 Loading Test</h2>
+        <div id="log">Initializing...</div>
+    </div>
+    <div id="container"></div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const log = document.getElementById('log');
+        
+        function addLog(msg) {
+            console.log(msg);
+            log.innerHTML += '<br>' + msg;
+        }
+
+        addLog('✓ Three.js loaded');
+        addLog('✓ STLLoader imported');
+        
+        // Setup scene
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050505);
+        
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(200, 100, 200);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('container').appendChild(renderer.domElement);
+        
+        addLog('✓ Scene initialized');
+        
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        const light = new THREE.DirectionalLight(0xffffff, 0.8);
+        light.position.set(100, 100, 100);
+        scene.add(light);
+        
+        addLog('✓ Lights added');
+        
+        // Grid
+        const grid = new THREE.GridHelper(400, 40, 0x333333, 0x111111);
+        scene.add(grid);
+        
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        
+        addLog('✓ Controls ready');
+        addLog('⏳ Loading STL file...');
+        
+        // Load STL
+        const loader = new STLLoader();
+        const startTime = Date.now();
+        
+        loader.load(
+            'models/3d/G205834-56.stl',
+            function(geometry) {
+                const loadTime = ((Date.now() - startTime) / 1000).toFixed(2);
+                addLog(`✅ STL loaded in ${loadTime}s`);
+                addLog(`   Vertices: ${geometry.attributes.position.count}`);
+                addLog(`   Triangles: ${(geometry.attributes.position.count / 3).toFixed(0)}`);
+                
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0xff6600,
+                    specular: 0x333333,
+                    shininess: 50
+                });
+                
+                const mesh = new THREE.Mesh(geometry, material);
+                
+                // Center
+                geometry.computeBoundingBox();
+                const center = new THREE.Vector3();
+                geometry.boundingBox.getCenter(center);
+                geometry.translate(-center.x, -center.y, -center.z);
+                geometry.computeVertexNormals();
+                
+                scene.add(mesh);
+                
+                // Fit camera
+                const box = new THREE.Box3().setFromObject(mesh);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                addLog(`   Size: ${maxDim.toFixed(1)} units`);
+                
+                camera.position.set(maxDim * 1.5, maxDim * 0.8, maxDim * 1.5);
+                camera.lookAt(0, 0, 0);
+                
+                addLog('🎉 SUCCESS! Model rendered!');
+                addLog('   Drag to rotate');
+                
+                // Auto-rotate
+                function animate() {
+                    requestAnimationFrame(animate);
+                    mesh.rotation.y += 0.005;
+                    controls.update();
+                    renderer.render(scene, camera);
+                }
+                animate();
+            },
+            function(xhr) {
+                if (xhr.lengthComputable) {
+                    const percent = (xhr.loaded / xhr.total * 100).toFixed(0);
+                    addLog(`   Loading: ${percent}%`);
+                }
+            },
+            function(error) {
+                addLog('❌ ERROR: ' + error);
+                addLog('   Check console (F12) for details');
+                console.error('Full error:', error);
+            }
+        );
+        
+        // Simple render loop (in case STL fails to load)
+        function simpleAnimate() {
+            requestAnimationFrame(simpleAnimate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        simpleAnimate();
+        
+        // Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

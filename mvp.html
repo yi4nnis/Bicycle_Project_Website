@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Frame Multi-Objective Optimization | MVP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: #fff;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #2c3e50;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #34495e;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .unit {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+
+        .metric-display {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border-left: 4px solid #3498db;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-top: 5px;
+        }
+
+        .metric-unit {
+            font-size: 1rem;
+            color: #7f8c8d;
+            font-weight: 400;
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .fea-placeholder {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 4px;
+            border: 2px dashed #ffc107;
+            text-align: center;
+            color: #856404;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #2196f3;
+            margin-bottom: 20px;
+        }
+
+        .note {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🚴 Bike Frame Multi-Objective Optimization</h1>
+            <p class="subtitle">Parametric Design & Analysis Platform | In Partnership with Cannondale</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Frame Geometry Parameters -->
+        <div class="grid">
+            <div class="card">
+                <h2>Frame Geometry Parameters</h2>
+                
+                <div class="input-group">
+                    <label for="seatTubeDia">Seat Tube Diameter</label>
+                    <input type="number" id="seatTubeDia" value="31.6" step="0.1" min="28.6" max="34.9">
+                    <div class="unit">Range: 28.6 - 34.9 mm</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="seatTubeLength">Seat Tube Length</label>
+                    <input type="number" id="seatTubeLength" value="520" step="5" min="400" max="600">
+                    <div class="unit">Range: 400 - 600 mm</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="topTubeLength">Top Tube Length</label>
+                    <input type="number" id="topTubeLength" value="540" step="5" min="500" max="580">
+                    <div class="unit">Range: 500 - 580 mm</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="downTubeDia">Down Tube Diameter</label>
+                    <input type="number" id="downTubeDia" value="45" step="1" min="35" max="55">
+                    <div class="unit">Range: 35 - 55 mm</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="headTubeAngle">Head Tube Angle</label>
+                    <input type="number" id="headTubeAngle" value="73.5" step="0.5" min="71" max="76">
+                    <div class="unit">Range: 71 - 76 degrees</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="chainstayLength">Chainstay Length</label>
+                    <input type="number" id="chainstayLength" value="410" step="5" min="400" max="430">
+                    <div class="unit">Range: 400 - 430 mm</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="wallThickness">Wall Thickness</label>
+                    <input type="number" id="wallThickness" value="1.5" step="0.1" min="0.8" max="2.5">
+                    <div class="unit">Range: 0.8 - 2.5 mm</div>
+                </div>
+            </div>
+
+            <!-- Material Selection -->
+            <div class="card">
+                <h2>Material Selection</h2>
+                
+                <div class="input-group">
+                    <label for="material">Frame Material</label>
+                    <select id="material">
+                        <option value="carbon_high">Carbon Fiber (High-Grade)</option>
+                        <option value="carbon_mid" selected>Carbon Fiber (Mid-Grade)</option>
+                        <option value="aluminum_7075">Aluminum 7075-T6</option>
+                        <option value="aluminum_6061">Aluminum 6061-T6</option>
+                        <option value="titanium_3al2.5v">Titanium 3Al-2.5V</option>
+                        <option value="titanium_6al4v">Titanium 6Al-4V</option>
+                        <option value="steel_chromoly">Steel (Chromoly 4130)</option>
+                        <option value="steel_stainless">Steel (Stainless 304)</option>
+                    </select>
+                </div>
+
+                <div class="info-box">
+                    <strong>Material Properties:</strong>
+                    <div id="materialInfo" style="margin-top: 10px;"></div>
+                </div>
+
+                <h2 style="margin-top: 30px;">Calculated Metrics</h2>
+                
+                <div class="metric-display">
+                    <div class="metric-label">Total Frame Mass</div>
+                    <div class="metric-value">
+                        <span id="totalMass">--</span>
+                        <span class="metric-unit">g</span>
+                    </div>
+                </div>
+
+                <div class="metric-display">
+                    <div class="metric-label">Volume</div>
+                    <div class="metric-value">
+                        <span id="totalVolume">--</span>
+                        <span class="metric-unit">cm³</span>
+                    </div>
+                </div>
+
+                <div class="metric-display">
+                    <div class="metric-label">Surface Area</div>
+                    <div class="metric-value">
+                        <span id="surfaceArea">--</span>
+                        <span class="metric-unit">cm²</span>
+                    </div>
+                </div>
+
+                <button onclick="calculateMetrics()">Recalculate Metrics</button>
+            </div>
+        </div>
+
+        <!-- FEA Results Section -->
+        <div class="card full-width">
+            <h2>Finite Element Analysis Results</h2>
+            
+            <div class="info-box">
+                <strong>Instructions:</strong> Import your FEA results from SolidWorks Simulation, ANSYS, or Abaqus. 
+                Results should include stress distribution, displacement, and safety factor data.
+            </div>
+
+            <table id="feaResults">
+                <thead>
+                    <tr>
+                        <th>Load Case</th>
+                        <th>Max von Mises Stress (MPa)</th>
+                        <th>Max Displacement (mm)</th>
+                        <th>Safety Factor</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Sprint (800W)</td>
+                        <td><input type="number" id="fea_sprint_stress" placeholder="Enter value" step="0.1"></td>
+                        <td><input type="number" id="fea_sprint_disp" placeholder="Enter value" step="0.01"></td>
+                        <td><input type="number" id="fea_sprint_sf" placeholder="Enter value" step="0.01"></td>
+                        <td id="status_sprint">-</td>
+                    </tr>
+                    <tr>
+                        <td>Climbing (600W)</td>
+                        <td><input type="number" id="fea_climb_stress" placeholder="Enter value" step="0.1"></td>
+                        <td><input type="number" id="fea_climb_disp" placeholder="Enter value" step="0.01"></td>
+                        <td><input type="number" id="fea_climb_sf" placeholder="Enter value" step="0.01"></td>
+                        <td id="status_climb">-</td>
+                    </tr>
+                    <tr>
+                        <td>Braking</td>
+                        <td><input type="number" id="fea_brake_stress" placeholder="Enter value" step="0.1"></td>
+                        <td><input type="number" id="fea_brake_disp" placeholder="Enter value" step="0.01"></td>
+                        <td><input type="number" id="fea_brake_sf" placeholder="Enter value" step="0.01"></td>
+                        <td id="status_brake">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <button onclick="validateFEA()" style="margin-top: 20px;">Validate FEA Results</button>
+            
+            <div class="note">
+                Note: Safety Factor should be > 1.5 for road frames. Values will be color-coded after validation.
+            </div>
+        </div>
+
+        <!-- Optimization Objectives -->
+        <div class="card full-width">
+            <h2>Multi-Objective Optimization Configuration</h2>
+            
+            <div class="grid">
+                <div>
+                    <h3 style="margin-bottom: 15px;">Objectives (What to Optimize)</h3>
+                    
+                    <div class="input-group">
+                        <label>
+                            <input type="checkbox" id="obj_mass" checked> Minimize Mass
+                        </label>
+                        <div class="unit">Target: Lighter frame for better acceleration</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>
+                            <input type="checkbox" id="obj_stiffness" checked> Maximize Stiffness
+                        </label>
+                        <div class="unit">Target: Better power transfer</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>
+                            <input type="checkbox" id="obj_compliance" checked> Optimize Compliance
+                        </label>
+                        <div class="unit">Target: Balance comfort vs stiffness</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>
+                            <input type="checkbox" id="obj_safety" checked> Maximize Safety Factor
+                        </label>
+                        <div class="unit">Target: Higher durability and reliability</div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 style="margin-bottom: 15px;">Constraints (Design Limits)</h3>
+                    
+                    <div class="input-group">
+                        <label for="constraint_mass">Maximum Mass (g)</label>
+                        <input type="number" id="constraint_mass" value="1200" step="50">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="constraint_safety">Minimum Safety Factor</label>
+                        <input type="number" id="constraint_safety" value="1.5" step="0.1">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="constraint_stress">Maximum Stress (MPa)</label>
+                        <input type="number" id="constraint_stress" value="400" step="10">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="constraint_displacement">Maximum Displacement (mm)</label>
+                        <input type="number" id="constraint_displacement" value="5" step="0.5">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="exportConfiguration()" style="background: #27ae60;">Export Configuration (JSON)</button>
+        </div>
+
+        <!-- Summary -->
+        <div class="card full-width">
+            <h2>Design Summary</h2>
+            <div id="summary"></div>
+        </div>
+    </div>
+
+    <script>
+        // Material database with real properties
+        const materials = {
+            carbon_high: {
+                name: "Carbon Fiber (High-Grade)",
+                density: 1.55, // g/cm³
+                youngs_modulus: 150, // GPa
+                yield_strength: 650, // MPa
+                poissons_ratio: 0.30
+            },
+            carbon_mid: {
+                name: "Carbon Fiber (Mid-Grade)",
+                density: 1.60, // g/cm³
+                youngs_modulus: 135, // GPa
+                yield_strength: 600, // MPa
+                poissons_ratio: 0.30
+            },
+            aluminum_7075: {
+                name: "Aluminum 7075-T6",
+                density: 2.81, // g/cm³
+                youngs_modulus: 71.7, // GPa
+                yield_strength: 503, // MPa
+                poissons_ratio: 0.33
+            },
+            aluminum_6061: {
+                name: "Aluminum 6061-T6",
+                density: 2.70, // g/cm³
+                youngs_modulus: 68.9, // GPa
+                yield_strength: 276, // MPa
+                poissons_ratio: 0.33
+            },
+            titanium_3al2_5v: {
+                name: "Titanium 3Al-2.5V",
+                density: 4.48, // g/cm³
+                youngs_modulus: 103.4, // GPa
+                yield_strength: 483, // MPa
+                poissons_ratio: 0.34
+            },
+            titanium_6al4v: {
+                name: "Titanium 6Al-4V",
+                density: 4.43, // g/cm³
+                youngs_modulus: 113.8, // GPa
+                yield_strength: 880, // MPa
+                poissons_ratio: 0.34
+            },
+            steel_chromoly: {
+                name: "Steel Chromoly 4130",
+                density: 7.85, // g/cm³
+                youngs_modulus: 205, // GPa
+                yield_strength: 435, // MPa
+                poissons_ratio: 0.29
+            },
+            steel_stainless: {
+                name: "Stainless Steel 304",
+                density: 8.00, // g/cm³
+                youngs_modulus: 193, // GPa
+                yield_strength: 215, // MPa
+                poissons_ratio: 0.29
+            }
+        };
+
+        // Update material info display
+        function updateMaterialInfo() {
+            const materialSelect = document.getElementById('material');
+            const mat = materials[materialSelect.value];
+            const info = document.getElementById('materialInfo');
+            
+            info.innerHTML = `
+                <strong>${mat.name}</strong><br>
+                Density: ${mat.density} g/cm³<br>
+                Young's Modulus: ${mat.youngs_modulus} GPa<br>
+                Yield Strength: ${mat.yield_strength} MPa<br>
+                Poisson's Ratio: ${mat.poissons_ratio}
+            `;
+        }
+
+        // Calculate frame metrics
+        function calculateMetrics() {
+            // Get parameters
+            const seatTubeDia = parseFloat(document.getElementById('seatTubeDia').value);
+            const seatTubeLength = parseFloat(document.getElementById('seatTubeLength').value);
+            const topTubeLength = parseFloat(document.getElementById('topTubeLength').value);
+            const downTubeDia = parseFloat(document.getElementById('downTubeDia').value);
+            const headTubeAngle = parseFloat(document.getElementById('headTubeAngle').value);
+            const chainstayLength = parseFloat(document.getElementById('chainstayLength').value);
+            const wallThickness = parseFloat(document.getElementById('wallThickness').value);
+            
+            const materialSelect = document.getElementById('material');
+            const mat = materials[materialSelect.value];
+            
+            // Calculate tube volumes (hollow cylinders)
+            // Volume = π * (R_outer² - R_inner²) * Length
+            
+            // Convert to cm for volume calculation
+            const seatTubeVol = Math.PI * (
+                Math.pow(seatTubeDia/20, 2) - Math.pow((seatTubeDia/20 - wallThickness/10), 2)
+            ) * (seatTubeLength/10);
+            
+            const topTubeVol = Math.PI * (
+                Math.pow(seatTubeDia/20, 2) - Math.pow((seatTubeDia/20 - wallThickness/10), 2)
+            ) * (topTubeLength/10);
+            
+            const downTubeVol = Math.PI * (
+                Math.pow(downTubeDia/20, 2) - Math.pow((downTubeDia/20 - wallThickness/10), 2)
+            ) * (seatTubeLength * 1.3 / 10); // Down tube is ~30% longer
+            
+            const chainstayVol = Math.PI * (
+                Math.pow(seatTubeDia/20, 2) - Math.pow((seatTubeDia/20 - wallThickness/10), 2)
+            ) * (chainstayLength/10);
+            
+            const seatstayVol = Math.PI * (
+                Math.pow((seatTubeDia*0.7)/20, 2) - Math.pow(((seatTubeDia*0.7)/20 - wallThickness/10), 2)
+            ) * (seatTubeLength * 0.8 / 10);
+            
+            const headTubeVol = Math.PI * (
+                Math.pow((seatTubeDia*1.2)/20, 2) - Math.pow(((seatTubeDia*1.2)/20 - wallThickness/10), 2)
+            ) * (15); // Assume 150mm head tube
+            
+            // Total volume
+            const totalVolume = seatTubeVol + topTubeVol + downTubeVol + 
+                               chainstayVol + seatstayVol + headTubeVol;
+            
+            // Calculate mass
+            const totalMass = totalVolume * mat.density;
+            
+            // Calculate surface area (approximation)
+            const surfaceArea = 2 * Math.PI * (
+                (seatTubeDia/20) * (seatTubeLength/10) +
+                (seatTubeDia/20) * (topTubeLength/10) +
+                (downTubeDia/20) * (seatTubeLength * 1.3 / 10) +
+                (seatTubeDia/20) * (chainstayLength/10) +
+                ((seatTubeDia*0.7)/20) * (seatTubeLength * 0.8 / 10) +
+                ((seatTubeDia*1.2)/20) * 15
+            );
+            
+            // Update display
+            document.getElementById('totalMass').textContent = totalMass.toFixed(0);
+            document.getElementById('totalVolume').textContent = totalVolume.toFixed(1);
+            document.getElementById('surfaceArea').textContent = surfaceArea.toFixed(0);
+            
+            updateSummary();
+        }
+
+        // Validate FEA results
+        function validateFEA() {
+            const loadCases = ['sprint', 'climb', 'brake'];
+            const minSafetyFactor = parseFloat(document.getElementById('constraint_safety').value);
+            
+            loadCases.forEach(lc => {
+                const sf = parseFloat(document.getElementById(`fea_${lc}_sf`).value);
+                const statusCell = document.getElementById(`status_${lc}`);
+                
+                if (isNaN(sf)) {
+                    statusCell.textContent = '-';
+                    statusCell.style.color = '#7f8c8d';
+                } else if (sf >= minSafetyFactor) {
+                    statusCell.textContent = '✓ Pass';
+                    statusCell.style.color = '#27ae60';
+                    statusCell.style.fontWeight = 'bold';
+                } else {
+                    statusCell.textContent = '✗ Fail';
+                    statusCell.style.color = '#e74c3c';
+                    statusCell.style.fontWeight = 'bold';
+                }
+            });
+            
+            updateSummary();
+        }
+
+        // Update summary
+        function updateSummary() {
+            const mass = document.getElementById('totalMass').textContent;
+            const material = materials[document.getElementById('material').value].name;
+            
+            const objectives = [];
+            if (document.getElementById('obj_mass').checked) objectives.push('Minimize Mass');
+            if (document.getElementById('obj_stiffness').checked) objectives.push('Maximize Stiffness');
+            if (document.getElementById('obj_compliance').checked) objectives.push('Optimize Compliance');
+            if (document.getElementById('obj_safety').checked) objectives.push('Maximize Safety');
+            
+            const summary = `
+                <strong>Current Design:</strong><br>
+                Material: ${material}<br>
+                Calculated Mass: ${mass} g<br>
+                <br>
+                <strong>Optimization Objectives:</strong><br>
+                ${objectives.join(', ')}<br>
+                <br>
+                <strong>Next Steps:</strong><br>
+                1. Run FEA in SolidWorks/ANSYS<br>
+                2. Input FEA results above<br>
+                3. Validate against constraints<br>
+                4. Export configuration for optimization algorithm
+            `;
+            
+            document.getElementById('summary').innerHTML = summary;
+        }
+
+        // Export configuration
+        function exportConfiguration() {
+            const config = {
+                geometry: {
+                    seat_tube_diameter: parseFloat(document.getElementById('seatTubeDia').value),
+                    seat_tube_length: parseFloat(document.getElementById('seatTubeLength').value),
+                    top_tube_length: parseFloat(document.getElementById('topTubeLength').value),
+                    down_tube_diameter: parseFloat(document.getElementById('downTubeDia').value),
+                    head_tube_angle: parseFloat(document.getElementById('headTubeAngle').value),
+                    chainstay_length: parseFloat(document.getElementById('chainstayLength').value),
+                    wall_thickness: parseFloat(document.getElementById('wallThickness').value)
+                },
+                material: {
+                    type: document.getElementById('material').value,
+                    properties: materials[document.getElementById('material').value]
+                },
+                calculated_metrics: {
+                    mass: parseFloat(document.getElementById('totalMass').textContent),
+                    volume: parseFloat(document.getElementById('totalVolume').textContent),
+                    surface_area: parseFloat(document.getElementById('surfaceArea').textContent)
+                },
+                fea_results: {
+                    sprint: {
+                        stress: parseFloat(document.getElementById('fea_sprint_stress').value) || null,
+                        displacement: parseFloat(document.getElementById('fea_sprint_disp').value) || null,
+                        safety_factor: parseFloat(document.getElementById('fea_sprint_sf').value) || null
+                    },
+                    climbing: {
+                        stress: parseFloat(document.getElementById('fea_climb_stress').value) || null,
+                        displacement: parseFloat(document.getElementById('fea_climb_disp').value) || null,
+                        safety_factor: parseFloat(document.getElementById('fea_climb_sf').value) || null
+                    },
+                    braking: {
+                        stress: parseFloat(document.getElementById('fea_brake_stress').value) || null,
+                        displacement: parseFloat(document.getElementById('fea_brake_disp').value) || null,
+                        safety_factor: parseFloat(document.getElementById('fea_brake_sf').value) || null
+                    }
+                },
+                objectives: {
+                    minimize_mass: document.getElementById('obj_mass').checked,
+                    maximize_stiffness: document.getElementById('obj_stiffness').checked,
+                    optimize_compliance: document.getElementById('obj_compliance').checked,
+                    maximize_safety: document.getElementById('obj_safety').checked
+                },
+                constraints: {
+                    max_mass: parseFloat(document.getElementById('constraint_mass').value),
+                    min_safety_factor: parseFloat(document.getElementById('constraint_safety').value),
+                    max_stress: parseFloat(document.getElementById('constraint_stress').value),
+                    max_displacement: parseFloat(document.getElementById('constraint_displacement').value)
+                },
+                timestamp: new Date().toISOString()
+            };
+            
+            // Download as JSON
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `bike_frame_config_${Date.now()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert('Configuration exported successfully!');
+        }
+
+        // Initialize
+        document.getElementById('material').addEventListener('change', () => {
+            updateMaterialInfo();
+            calculateMetrics();
+        });
+
+        // Calculate on any input change
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            if (!input.id.startsWith('fea_') && !input.id.startsWith('constraint_')) {
+                input.addEventListener('input', calculateMetrics);
+            }
+        });
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            updateMaterialInfo();
+            calculateMetrics();
+        });
+    </script>
+</body>
+</html>

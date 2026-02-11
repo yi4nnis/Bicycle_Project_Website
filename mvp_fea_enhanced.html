@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAAD Optimo - Multi-Objective FEA Analysis (Enhanced)</title>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-bottom: 4px solid #3498db;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .data-status {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .data-status.real-data {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            color: #2c3e50;
+        }
+
+        .param-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            margin-bottom: 5px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+        }
+
+        .value-display {
+            display: inline-block;
+            background: #ecf0f1;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-left: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            background: white;
+            cursor: pointer;
+        }
+
+        .fea-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .fea-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .fea-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .fea-card.active {
+            border-color: #f39c12;
+            transform: scale(1.05);
+        }
+
+        .fea-card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .fea-card-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .fea-card-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .sf-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.3);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            height: 400px;
+            position: relative;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .results-detail {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .result-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+
+        .result-item-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .result-item-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .result-item-location {
+            font-size: 0.9rem;
+            color: #777;
+            margin-top: 5px;
+        }
+
+        .comparison-section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .material-compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .material-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .material-card:hover {
+            transform: scale(1.05);
+        }
+
+        .material-card h4 {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .material-card .value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .button-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .button-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .info-banner {
+            background: #d1ecf1;
+            border: 2px solid #17a2b8;
+            color: #0c5460;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .section { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🚴 CAAD Optimo Frame Multi-Objective Optimization</h1>
+        <p class="subtitle">Enhanced FEA Platform with Real-Time Analytics & Comparison Tools</p>
+    </header>
+
+    <div class="container">
+        <!-- Data Status Banner -->
+        <div class="data-status" id="data-status">
+            ⚠️ USING EXAMPLE DATA - Upload your real FEA results to see actual analysis
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="quick-stats">
+            <div class="stat-card">
+                <h3>Critical Load Case</h3>
+                <div class="value" id="stat-critical">--</div>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <h3>Design Safety Factor</h3>
+                <div class="value" id="stat-sf">--</div>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <h3>Frame Mass</h3>
+                <div class="value" id="stat-mass">--</div>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <h3>Max Stress</h3>
+                <div class="value" id="stat-stress">--</div>
+            </div>
+        </div>
+
+        <!-- Main Grid: Geometry + Material -->
+        <div class="main-grid">
+            <!-- Geometry Parameters -->
+            <div class="section">
+                <h2 class="section-title">🔧 Frame Geometry</h2>
+                
+                <div class="param-group">
+                    <label>Seat Tube Length (mm)
+                        <span class="value-display" id="val-seat-tube">560</span>
+                    </label>
+                    <input type="range" id="seat-tube" min="440" max="620" value="560" step="10">
+                </div>
+
+                <div class="param-group">
+                    <label>Top Tube Length (mm)
+                        <span class="value-display" id="val-top-tube">565</span>
+                    </label>
+                    <input type="range" id="top-tube" min="500" max="620" value="565" step="5">
+                </div>
+
+                <div class="param-group">
+                    <label>Head Tube Angle (°)
+                        <span class="value-display" id="val-head-angle">73.0</span>
+                    </label>
+                    <input type="range" id="head-angle" min="71.0" max="75.0" value="73.0" step="0.5">
+                </div>
+
+                <div class="param-group">
+                    <label>Seat Tube Angle (°)
+                        <span class="value-display" id="val-seat-angle">73.5</span>
+                    </label>
+                    <input type="range" id="seat-angle" min="72.0" max="75.0" value="73.5" step="0.5">
+                </div>
+            </div>
+
+            <!-- Material Selection -->
+            <div class="section">
+                <h2 class="section-title">🧪 Material Properties</h2>
+                
+                <div class="param-group">
+                    <label>Frame Material</label>
+                    <select id="material-select">
+                        <option value="carbon_ud" selected>Carbon Fiber (UD) - 1100g</option>
+                        <option value="carbon_3k">Carbon Fiber (3K Weave) - 1200g</option>
+                        <option value="titanium">Titanium (Ti-6Al-4V) - 1600g</option>
+                        <option value="aluminum">Aluminum 6061-T6 - 1900g</option>
+                        <option value="steel">Steel (4130 Chromoly) - 2100g</option>
+                        <option value="magnesium">Magnesium Alloy - 1400g</option>
+                    </select>
+                </div>
+
+                <div class="param-group">
+                    <label>Tube Diameter (mm)
+                        <span class="value-display" id="val-diameter">40</span>
+                    </label>
+                    <input type="range" id="tube-diameter" min="30" max="50" value="40" step="1">
+                </div>
+
+                <div class="param-group">
+                    <label>Wall Thickness (mm)
+                        <span class="value-display" id="val-thickness">1.2</span>
+                    </label>
+                    <input type="range" id="wall-thickness" min="0.8" max="2.0" value="1.2" step="0.1">
+                </div>
+
+                <div style="margin-top: 30px; padding: 20px; background: #ecf0f1; border-radius: 6px;">
+                    <h3 style="margin-bottom: 10px;">Calculated Properties:</h3>
+                    <p><strong>Frame Mass:</strong> <span id="calc-mass">1100 g</span></p>
+                    <p><strong>Yield Strength:</strong> <span id="yield-strength">620 MPa</span></p>
+                    <p><strong>Young's Modulus:</strong> <span id="youngs-modulus">135 GPa</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FEA Load Cases -->
+        <div class="section">
+            <h2 class="section-title">⚡ FEA Load Cases - Click to View Details</h2>
+            <div class="fea-grid" id="load-cases-grid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="chart-grid">
+            <div class="chart-container">
+                <canvas id="stressChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="safetyFactorChart"></canvas>
+            </div>
+        </div>
+
+        <!-- FEA Results Detail -->
+        <div class="results-detail" id="fea-details" style="display: none;">
+            <h2 class="section-title" id="detail-title">📊 Load Case Details</h2>
+            
+            <p id="detail-description" style="margin-bottom: 20px; font-size: 1.1rem; color: #555;"></p>
+
+            <div class="result-row">
+                <div class="result-item">
+                    <div class="result-item-label">Max von Mises Stress</div>
+                    <div class="result-item-value" id="detail-stress">--</div>
+                    <div class="result-item-location" id="detail-stress-loc">--</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-item-label">Max Displacement</div>
+                    <div class="result-item-value" id="detail-displacement">--</div>
+                    <div class="result-item-location" id="detail-disp-loc">--</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-item-label">Min Safety Factor</div>
+                    <div class="result-item-value" id="detail-safety">--</div>
+                    <div class="result-item-location" id="detail-safety-loc">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Material Comparison -->
+        <div class="comparison-section no-print">
+            <h2 class="section-title">📊 Material Comparison Tool</h2>
+            <p style="margin-bottom: 15px;">Compare how different materials would perform with the same design:</p>
+            <div class="material-compare-grid" id="material-comparison">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="section no-print">
+            <h2 class="section-title">📥 Export & Report Generation</h2>
+            <div class="button-group">
+                <button class="button-primary" onclick="exportConfiguration()">💾 Export Configuration JSON</button>
+                <button class="button-success" onclick="generateReport()">📄 Generate PDF Report</button>
+                <button class="button-warning" onclick="window.print()">🖨️ Print Analysis</button>
+                <button onclick="exportCSV()">📊 Export Data (CSV)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Material database
+        const materials = {
+            carbon_ud: { name: 'Carbon Fiber (UD)', mass: 1100, yield: 620, modulus: 135, color: '#2c3e50' },
+            carbon_3k: { name: 'Carbon Fiber (3K Weave)', mass: 1200, yield: 580, modulus: 125, color: '#34495e' },
+            titanium: { name: 'Titanium Ti-6Al-4V', mass: 1600, yield: 880, modulus: 110, color: '#95a5a6' },
+            aluminum: { name: 'Aluminum 6061-T6', mass: 1900, yield: 275, modulus: 69, color: '#7f8c8d' },
+            steel: { name: 'Steel 4130 Chromoly', mass: 2100, yield: 460, modulus: 205, color: '#636e72' },
+            magnesium: { name: 'Magnesium Alloy', mass: 1400, yield: 220, modulus: 45, color: '#b2bec3' }
+        };
+
+        let feaData = null;
+        let currentLoadCase = null;
+        let stressChart = null;
+        let safetyChart = null;
+
+        // Load FEA data
+        fetch('models/fea/fea_summary_example.json')
+            .then(response => response.json())
+            .then(data => {
+                feaData = data;
+                console.log('✅ FEA data loaded');
+                initializePlatform();
+            })
+            .catch(error => {
+                console.error('❌ Error loading FEA data:', error);
+                document.getElementById('data-status').innerHTML = '❌ Error loading FEA data. Check console for details.';
+            });
+
+        function initializePlatform() {
+            renderLoadCases();
+            updateQuickStats();
+            renderCharts();
+            renderMaterialComparison();
+        }
+
+        function renderLoadCases() {
+            const grid = document.getElementById('load-cases-grid');
+            grid.innerHTML = '';
+
+            feaData.loadCases.forEach((loadCase) => {
+                const card = document.createElement('div');
+                card.className = 'fea-card';
+                card.onclick = () => selectLoadCase(loadCase);
+                
+                let statusColor = '';
+                if (loadCase.minSafetyFactor >= 3.0) statusColor = 'background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);';
+                else if (loadCase.minSafetyFactor >= 2.0) statusColor = 'background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);';
+                else statusColor = 'background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);';
+                
+                card.style = statusColor;
+                
+                card.innerHTML = `
+                    <div class="sf-badge">SF: ${loadCase.minSafetyFactor}</div>
+                    <div class="fea-card-title">${loadCase.name}</div>
+                    <div class="fea-card-value">${loadCase.maxStress} <span style="font-size: 1rem;">MPa</span></div>
+                    <div class="fea-card-label">Displacement: ${loadCase.maxDisplacement} mm</div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        function updateQuickStats() {
+            const overall = feaData.overallResults;
+            document.getElementById('stat-critical').textContent = overall.criticalLoadCase.split(' ')[0];
+            document.getElementById('stat-sf').textContent = overall.designSafetyFactor.toFixed(1);
+            document.getElementById('stat-mass').textContent = feaData.mass + 'g';
+            document.getElementById('stat-stress').textContent = overall.maxOperatingStress.toFixed(0) + ' MPa';
+        }
+
+        function renderCharts() {
+            // Stress Chart
+            const stressCtx = document.getElementById('stressChart').getContext('2d');
+            stressChart = new Chart(stressCtx, {
+                type: 'bar',
+                data: {
+                    labels: feaData.loadCases.map(lc => lc.name),
+                    datasets: [{
+                        label: 'Max Stress (MPa)',
+                        data: feaData.loadCases.map(lc => lc.maxStress),
+                        backgroundColor: ['#3498db', '#e74c3c', '#f39c12', '#9b59b6']
+                    }, {
+                        label: 'Yield Strength (MPa)',
+                        data: Array(4).fill(feaData.overallResults.yieldStrength),
+                        type: 'line',
+                        borderColor: '#2ecc71',
+                        borderWidth: 3,
+                        borderDash: [10, 5],
+                        fill: false,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Stress Analysis by Load Case', font: { size: 16 } },
+                        legend: { display: true, position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Stress (MPa)' } }
+                    }
+                }
+            });
+
+            // Safety Factor Chart
+            const sfCtx = document.getElementById('safetyFactorChart').getContext('2d');
+            safetyChart = new Chart(sfCtx, {
+                type: 'bar',
+                data: {
+                    labels: feaData.loadCases.map(lc => lc.name),
+                    datasets: [{
+                        label: 'Safety Factor',
+                        data: feaData.loadCases.map(lc => lc.minSafetyFactor),
+                        backgroundColor: feaData.loadCases.map(lc => 
+                            lc.minSafetyFactor >= 3.0 ? '#2ecc71' : 
+                            lc.minSafetyFactor >= 2.0 ? '#f39c12' : '#e74c3c'
+                        )
+                    }, {
+                        label: 'Minimum Required (2.0)',
+                        data: Array(4).fill(2.0),
+                        type: 'line',
+                        borderColor: '#e74c3c',
+                        borderWidth: 3,
+                        borderDash: [10, 5],
+                        fill: false,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Safety Factor Analysis', font: { size: 16 } },
+                        legend: { display: true, position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Safety Factor' } }
+                    }
+                }
+            });
+        }
+
+        function renderMaterialComparison() {
+            const grid = document.getElementById('material-comparison');
+            grid.innerHTML = '';
+
+            Object.entries(materials).forEach(([key, mat]) => {
+                const card = document.createElement('div');
+                card.className = 'material-card';
+                card.style.background = `linear-gradient(135deg, ${mat.color} 0%, ${mat.color}dd 100%)`;
+                card.innerHTML = `
+                    <h4>${mat.name}</h4>
+                    <div class="value">${mat.mass}g</div>
+                    <small>Yield: ${mat.yield} MPa</small>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function selectLoadCase(loadCase) {
+            currentLoadCase = loadCase;
+            
+            const cards = document.querySelectorAll('.fea-card');
+            cards.forEach(card => card.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.getElementById('fea-details').style.display = 'block';
+            document.getElementById('detail-title').textContent = `📊 ${loadCase.name} - Detailed Results`;
+            document.getElementById('detail-description').textContent = loadCase.description;
+            
+            document.getElementById('detail-stress').textContent = `${loadCase.maxStress} MPa`;
+            document.getElementById('detail-stress-loc').textContent = `📍 ${loadCase.maxStressLocation}`;
+            
+            document.getElementById('detail-displacement').textContent = `${loadCase.maxDisplacement} mm`;
+            document.getElementById('detail-disp-loc').textContent = `📍 ${loadCase.maxDisplacementLocation}`;
+            
+            document.getElementById('detail-safety').textContent = loadCase.minSafetyFactor;
+            document.getElementById('detail-safety-loc').textContent = `📍 ${loadCase.minSafetyFactorLocation}`;
+            
+            document.getElementById('fea-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // UI Controls
+        document.getElementById('seat-tube').oninput = function() {
+            document.getElementById('val-seat-tube').textContent = this.value;
+        };
+
+        document.getElementById('top-tube').oninput = function() {
+            document.getElementById('val-top-tube').textContent = this.value;
+        };
+
+        document.getElementById('head-angle').oninput = function() {
+            document.getElementById('val-head-angle').textContent = parseFloat(this.value).toFixed(1);
+        };
+
+        document.getElementById('seat-angle').oninput = function() {
+            document.getElementById('val-seat-angle').textContent = parseFloat(this.value).toFixed(1);
+        };
+
+        document.getElementById('tube-diameter').oninput = function() {
+            document.getElementById('val-diameter').textContent = this.value;
+        };
+
+        document.getElementById('wall-thickness').oninput = function() {
+            document.getElementById('val-thickness').textContent = parseFloat(this.value).toFixed(1);
+        };
+
+        document.getElementById('material-select').onchange = function() {
+            const mat = materials[this.value];
+            document.getElementById('calc-mass').textContent = mat.mass + ' g';
+            document.getElementById('yield-strength').textContent = mat.yield + ' MPa';
+            document.getElementById('youngs-modulus').textContent = mat.modulus + ' GPa';
+            document.getElementById('stat-mass').textContent = mat.mass + 'g';
+        };
+
+        // Export functions
+        function exportConfiguration() {
+            const config = {
+                geometry: {
+                    seatTube: document.getElementById('seat-tube').value,
+                    topTube: document.getElementById('top-tube').value,
+                    headAngle: document.getElementById('head-angle').value,
+                    seatAngle: document.getElementById('seat-angle').value
+                },
+                material: document.getElementById('material-select').value,
+                tubeDiameter: document.getElementById('tube-diameter').value,
+                wallThickness: document.getElementById('wall-thickness').value,
+                feaResults: feaData,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'caad_optimo_config_' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            
+            alert('✅ Configuration exported successfully!');
+        }
+
+        function generateReport() {
+            alert('📄 PDF Report Generation\n\nThis will generate a comprehensive academic report including:\n\n✅ Executive Summary\n✅ FEA Methodology\n✅ All Load Case Results\n✅ Stress/Displacement Charts\n✅ Material Comparison\n✅ Critical Locations Analysis\n✅ Optimization Recommendations\n✅ References & Appendices\n\n(Full PDF generation requires backend integration - for now, use Print function)');
+        }
+
+        function exportCSV() {
+            let csv = 'Load Case,Max Stress (MPa),Max Displacement (mm),Min Safety Factor\n';
+            feaData.loadCases.forEach(lc => {
+                csv += `"${lc.name}",${lc.maxStress},${lc.maxDisplacement},${lc.minSafetyFactor}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fea_results_' + new Date().toISOString().split('T')[0] + '.csv';
+            a.click();
+            
+            alert('✅ CSV data exported successfully!');
+        }
+    </script>
+</body>
+</html>

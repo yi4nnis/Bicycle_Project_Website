@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAAD Optimo Frame Optimization | Multi-Objective Analysis</title>
+    <!-- Three.js for 3D visualization -->
+    <script src="https://unpkg.com/three@0.152.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.152.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://unpkg.com/three@0.152.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-bottom: 4px solid #3498db;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .card h3 {
+            color: #34495e;
+            font-size: 1.1rem;
+            margin: 20px 0 15px 0;
+        }
+
+        .dimension-group {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+
+        .dimension-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .label-text {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .label-code {
+            background: #3498db;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .value-display {
+            font-size: 1.3rem;
+            color: #e74c3c;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            margin: 8px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: none;
+        }
+
+        .range-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        .size-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .size-btn {
+            padding: 10px 20px;
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .size-btn:hover {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .size-btn.active {
+            background: #2c3e50;
+            color: white;
+            border-color: #2c3e50;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .metric-display {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .metric-unit {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #3498db;
+            margin: 15px 0;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #ffc107;
+            margin: 15px 0;
+            color: #856404;
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        button.success {
+            background: #27ae60;
+        }
+
+        button.success:hover {
+            background: #229954;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+        }
+
+        .geometry-viz {
+            background: #fff;
+            border: 2px solid #ecf0f1;
+            border-radius: 4px;
+            padding: 20px;
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viz-placeholder {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        #render3d {
+            width: 100%;
+            height: 400px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .note {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 1200px) {
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🚴 CAAD Optimo Frame Multi-Objective Optimization</h1>
+            <p class="subtitle">Cannondale CAAD Optimo Geometry | Parametric Design & Analysis Platform</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Frame Size Selection -->
+        <div class="card full-width">
+            <h2>Frame Size Selection</h2>
+            <div class="info-box">
+                <strong>CAAD Optimo Available Sizes:</strong> Select a base size to load its geometry, then customize parameters.
+            </div>
+            <div class="size-selector">
+                <button class="size-btn" onclick="loadSize(44)">44 cm</button>
+                <button class="size-btn" onclick="loadSize(48)">48 cm</button>
+                <button class="size-btn active" onclick="loadSize(51)">51 cm</button>
+                <button class="size-btn" onclick="loadSize(54)">54 cm</button>
+                <button class="size-btn" onclick="loadSize(56)">56 cm</button>
+                <button class="size-btn" onclick="loadSize(58)">58 cm</button>
+            </div>
+            <div class="note">Current Size: <strong id="currentSize">51 cm</strong></div>
+        </div>
+
+        <!-- Geometry Parameters - Main Dimensions -->
+        <div class="grid-3">
+            <div class="card">
+                <h2>Main Frame Dimensions</h2>
+                
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Seat Tube Length</span>
+                        <span class="label-code">A</span>
+                    </div>
+                    <div class="value-display"><span id="val_A">46.7</span> cm</div>
+                    <input type="range" id="dim_A" min="40" max="55" step="0.1" value="46.7" oninput="updateDimension('A')">
+                    <div class="range-info">
+                        <span>40 cm</span>
+                        <span>55 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Top Tube Horizontal</span>
+                        <span class="label-code">B</span>
+                    </div>
+                    <div class="value-display"><span id="val_B">53.0</span> cm</div>
+                    <input type="range" id="dim_B" min="51" max="57.8" step="0.1" value="53.0" oninput="updateDimension('B')">
+                    <div class="range-info">
+                        <span>51.0 cm</span>
+                        <span>57.8 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Head Tube Angle</span>
+                        <span class="label-code">D</span>
+                    </div>
+                    <div class="value-display"><span id="val_D">72.0</span>°</div>
+                    <input type="range" id="dim_D" min="70" max="73" step="0.1" value="72.0" oninput="updateDimension('D')">
+                    <div class="range-info">
+                        <span>70.0°</span>
+                        <span>73.0°</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Seat Tube Angle</span>
+                        <span class="label-code">E</span>
+                    </div>
+                    <div class="value-display"><span id="val_E">74.0</span>°</div>
+                    <input type="range" id="dim_E" min="74.0" max="75.9" step="0.1" value="74.0" oninput="updateDimension('E')">
+                    <div class="range-info">
+                        <span>74.0°</span>
+                        <span>75.9°</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Critical Dimensions</h2>
+                
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Standover</span>
+                        <span class="label-code">F</span>
+                    </div>
+                    <div class="value-display"><span id="val_F">73.1</span> cm</div>
+                    <input type="range" id="dim_F" min="67.7" max="89.8" step="0.1" value="73.1" oninput="updateDimension('F')">
+                    <div class="range-info">
+                        <span>67.7 cm</span>
+                        <span>89.8 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Head Tube Length</span>
+                        <span class="label-code">G</span>
+                    </div>
+                    <div class="value-display"><span id="val_G">12.1</span> cm</div>
+                    <input type="range" id="dim_G" min="9" max="18.9" step="0.1" value="12.1" oninput="updateDimension('G')">
+                    <div class="range-info">
+                        <span>9.0 cm</span>
+                        <span>18.9 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Wheelbase</span>
+                        <span class="label-code">H</span>
+                    </div>
+                    <div class="value-display"><span id="val_H">98.0</span> cm</div>
+                    <input type="range" id="dim_H" min="97.6" max="101.9" step="0.1" value="98.0" oninput="updateDimension('H')">
+                    <div class="range-info">
+                        <span>97.6 cm</span>
+                        <span>101.9 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Chain Stay Length</span>
+                        <span class="label-code">J</span>
+                    </div>
+                    <div class="value-display"><span id="val_J">41.5</span> cm</div>
+                    <input type="range" id="dim_J" min="41.5" max="41.9" step="0.1" value="41.5" oninput="updateDimension('J')">
+                    <div class="range-info">
+                        <span>41.5 cm</span>
+                        <span>41.9 cm</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Fit & Positioning</h2>
+                
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Stack</span>
+                        <span class="label-code">O</span>
+                    </div>
+                    <div class="value-display"><span id="val_O">53.5</span> cm</div>
+                    <input type="range" id="dim_O" min="50.5" max="59.5" step="0.1" value="53.5" oninput="updateDimension('O')">
+                    <div class="range-info">
+                        <span>50.5 cm</span>
+                        <span>59.5 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Reach</span>
+                        <span class="label-code">P</span>
+                    </div>
+                    <div class="value-display"><span id="val_P">37.7</span> cm</div>
+                    <input type="range" id="dim_P" min="37" max="39.8" step="0.1" value="37.7" oninput="updateDimension('P')">
+                    <div class="range-info">
+                        <span>37.0 cm</span>
+                        <span>39.8 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Bottom Bracket Drop</span>
+                        <span class="label-code">K</span>
+                    </div>
+                    <div class="value-display"><span id="val_K">7.4</span> cm</div>
+                    <input type="range" id="dim_K" min="7.4" max="8.0" step="0.1" value="7.4" oninput="updateDimension('K')">
+                    <div class="range-info">
+                        <span>7.4 cm</span>
+                        <span>8.0 cm</span>
+                    </div>
+                </div>
+
+                <div class="dimension-group">
+                    <div class="dimension-label">
+                        <span class="label-text">Fork Rake</span>
+                        <span class="label-code">M</span>
+                    </div>
+                    <div class="value-display"><span id="val_M">4.8</span> cm</div>
+                    <input type="range" id="dim_M" min="4.5" max="5.0" step="0.1" value="4.8" oninput="updateDimension('M')">
+                    <div class="range-info">
+                        <span>4.5 cm</span>
+                        <span>5.0 cm</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3D Visualization & Material -->
+        <div class="grid-2">
+            <div class="card">
+                <h2>Frame Visualization</h2>
+                <div class="info-box" id="model-status">
+                    <strong id="status-icon">🔄</strong> <strong id="status-text">Loading 3D Model...</strong><br>
+                    <span id="status-details">Initializing viewer... (File: G205834-56.stl, 128 MB)</span>
+                </div>
+                <div id="render3d" class="geometry-viz">
+                    <div class="viz-placeholder" id="loading-placeholder">
+                        <div style="font-size: 3rem;">🔄</div>
+                        <div style="font-size: 1.5rem; margin-top: 15px;"><span id="load-percent">0</span>%</div>
+                        <div style="margin-top: 10px; color: #7f8c8d;">Loading your bike frame...</div>
+                        <div style="margin-top: 5px; font-size: 0.9rem; color: #95a5a6;" id="load-detail">Please wait ~30 seconds</div>
+                    </div>
+                </div>
+                <div class="note">
+                    <strong>Controls:</strong> Drag to rotate | Scroll to zoom | Right-click + drag to pan
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Material & Mass Calculation</h2>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Frame Material</label>
+                    <select id="material" onchange="calculateMass()">
+                        <option value="carbon_high">Carbon Fiber (High-Grade) - Typical for CAAD Optimo</option>
+                        <option value="carbon_mid" selected>Carbon Fiber (Mid-Grade)</option>
+                        <option value="aluminum_6061">Aluminum 6061-T6 (SmartForm C2)</option>
+                        <option value="aluminum_7075">Aluminum 7075-T6</option>
+                    </select>
+                </div>
+
+                <div class="info-box" id="materialInfo"></div>
+
+                <h3 style="margin-top: 25px;">Calculated Metrics</h3>
+                
+                <div class="metric-display">
+                    <div class="metric-label">Estimated Frame Mass</div>
+                    <div class="metric-value">
+                        <span id="frameMass">--</span>
+                        <span class="metric-unit">g</span>
+                    </div>
+                </div>
+
+                <div style="background: #ecf0f1; padding: 15px; border-radius: 4px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span>Stack/Reach Ratio:</span>
+                        <strong id="stackReachRatio">--</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span>Wheelbase:</span>
+                        <strong><span id="wheelbaseDisplay">98.0</span> cm</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>BB Height:</span>
+                        <strong><span id="bbHeight">26.8</span> cm</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FEA Results -->
+        <div class="card full-width">
+            <h2>FEA Results Input (From SolidWorks/ANSYS)</h2>
+            <div class="info-box">
+                Run FEA analysis on your CAAD Optimo frame in SolidWorks Simulation or ANSYS, then input results here.
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Load Case</th>
+                        <th>Max Stress (MPa)</th>
+                        <th>Max Displacement (mm)</th>
+                        <th>Safety Factor</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Sprint (800W)</td>
+                        <td><input type="number" id="fea_sprint_stress" placeholder="Enter" step="0.1"></td>
+                        <td><input type="number" id="fea_sprint_disp" placeholder="Enter" step="0.01"></td>
+                        <td><input type="number" id="fea_sprint_sf" placeholder="Enter" step="0.01"></td>
+                        <td id="status_sprint">-</td>
+                    </tr>
+                    <tr>
+                        <td>Climbing (600W)</td>
+                        <td><input type="number" id="fea_climb_stress" placeholder="Enter" step="0.1"></td>
+                        <td><input type="number" id="fea_climb_disp" placeholder="Enter" step="0.01"></td>
+                        <td><input type="number" id="fea_climb_sf" placeholder="Enter" step="0.01"></td>
+                        <td id="status_climb">-</td>
+                    </tr>
+                    <tr>
+                        <td>Braking</td>
+                        <td><input type="number" id="fea_brake_stress" placeholder="Enter" step="0.1"></td>
+                        <td><input type="number" id="fea_brake_disp" placeholder="Enter" step="0.01"></td>
+                        <td><input type="number" id="fea_brake_sf" placeholder="Enter" step="0.01"></td>
+                        <td id="status_brake">-</td>
+                    </tr>
+                </tbody>
+            </table>
+            <button onclick="validateFEA()">Validate Results</button>
+        </div>
+
+        <!-- Export -->
+        <div class="card full-width">
+            <h2>Export Configuration</h2>
+            <div class="grid-2">
+                <button class="success" onclick="exportConfig()">📥 Export as JSON</button>
+                <button onclick="exportCSV()">📊 Export as CSV</button>
+            </div>
+            <div class="note">
+                Export includes all CAAD Optimo geometry, material properties, and FEA results for optimization algorithms.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CAAD Optimo geometry database (from Cannondale specifications)
+        const caadOptimo = {
+            44: {A:44, B:52, D:71, E:74.3, F:70.9, G:10.8, H:97.8, J:41.5, K:7.4, M:4.8, O:52, P:37.4},
+            48: {A:48, B:52, D:71, E:74.3, F:70.9, G:10.8, H:97.8, J:41.5, K:7.4, M:4.8, O:52, P:37.4},
+            51: {A:46.7, B:53, D:72, E:74, F:73.1, G:12.1, H:98, J:41.5, K:7.4, M:4.8, O:53.5, P:37.7},
+            54: {A:49.5, B:54, D:72.5, E:73.7, F:76.8, G:14.4, H:99.4, J:41.5, K:7.2, M:4.8, O:55.5, P:38.4},
+            56: {A:52, B:56.2, D:72.5, E:73.3, F:78.2, G:16.5, H:100, J:41.5, K:7.2, M:4.8, O:57.5, P:39.8},
+            58: {A:55, B:57.8, D:73, E:72.9, F:89.8, G:18.9, H:101.9, J:41.9, K:8.0, M:4.8, O:59.5, P:39.8}
+        };
+
+        const materials = {
+            carbon_high: {name: "Carbon Fiber (High-Grade)", density: 1.55, E: 150, yield: 650},
+            carbon_mid: {name: "Carbon Fiber (Mid-Grade)", density: 1.60, E: 135, yield: 600},
+            aluminum_6061: {name: "Aluminum 6061-T6 (SmartForm C2)", density: 2.70, E: 68.9, yield: 276},
+            aluminum_7075: {name: "Aluminum 7075-T6", density: 2.81, E: 71.7, yield: 503}
+        };
+
+        let currentGeometry = {...caadOptimo[51]};
+
+        function loadSize(size) {
+            currentGeometry = {...caadOptimo[size]};
+            document.getElementById('currentSize').textContent = size + ' cm';
+            
+            // Update all sliders
+            Object.keys(currentGeometry).forEach(dim => {
+                const slider = document.getElementById(`dim_${dim}`);
+                if (slider) {
+                    slider.value = currentGeometry[dim];
+                    updateDimension(dim);
+                }
+            });
+
+            // Update active button
+            document.querySelectorAll('.size-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            calculateMass();
+        }
+
+        function updateDimension(dim) {
+            const value = parseFloat(document.getElementById(`dim_${dim}`).value);
+            currentGeometry[dim] = value;
+            document.getElementById(`val_${dim}`).textContent = value.toFixed(1);
+            
+            // Update dependent values
+            if (dim === 'H') {
+                document.getElementById('wheelbaseDisplay').textContent = value.toFixed(1);
+            }
+            
+            // Calculate stack/reach ratio
+            if (dim === 'O' || dim === 'P') {
+                const ratio = (currentGeometry.O / currentGeometry.P).toFixed(2);
+                document.getElementById('stackReachRatio').textContent = ratio;
+            }
+            
+            // Update BB height (calculated from drop)
+            if (dim === 'K') {
+                const bbHeight = (35 - value).toFixed(1); // Assuming 35cm wheel radius
+                document.getElementById('bbHeight').textContent = bbHeight;
+            }
+            
+            calculateMass();
+        }
+
+        function calculateMass() {
+            const mat = materials[document.getElementById('material').value];
+            
+            // Simplified mass calculation based on CAAD Optimo geometry
+            // Using tube lengths and assumed diameters
+            const seatTubeVol = Math.PI * Math.pow(1.6, 2) * currentGeometry.A * 0.15; // 32mm dia, 1.5mm wall
+            const topTubeVol = Math.PI * Math.pow(1.6, 2) * currentGeometry.B * 0.15;
+            const downTubeVol = Math.PI * Math.pow(2.2, 2) * currentGeometry.A * 1.1 * 0.15; // Larger dia
+            const chainstayVol = Math.PI * Math.pow(1.5, 2) * currentGeometry.J * 0.15;
+            const seatstayVol = Math.PI * Math.pow(1.2, 2) * currentGeometry.A * 0.8 * 0.15;
+            const headTubeVol = Math.PI * Math.pow(2.0, 2) * currentGeometry.G * 0.15;
+            
+            const totalVol = seatTubeVol + topTubeVol + downTubeVol + chainstayVol + seatstayVol + headTubeVol;
+            const mass = totalVol * mat.density * 10; // Convert to grams
+            
+            document.getElementById('frameMass').textContent = Math.round(mass);
+            
+            // Update material info
+            document.getElementById('materialInfo').innerHTML = `
+                <strong>${mat.name}</strong><br>
+                Density: ${mat.density} g/cm³<br>
+                Young's Modulus: ${mat.E} GPa<br>
+                Yield Strength: ${mat.yield} MPa
+            `;
+        }
+
+        function validateFEA() {
+            const minSF = 1.5;
+            ['sprint', 'climb', 'brake'].forEach(lc => {
+                const sf = parseFloat(document.getElementById(`fea_${lc}_sf`).value);
+                const cell = document.getElementById(`status_${lc}`);
+                if (!isNaN(sf)) {
+                    if (sf >= minSF) {
+                        cell.textContent = '✓ Pass';
+                        cell.style.color = '#27ae60';
+                        cell.style.fontWeight = 'bold';
+                    } else {
+                        cell.textContent = '✗ Fail';
+                        cell.style.color = '#e74c3c';
+                        cell.style.fontWeight = 'bold';
+                    }
+                } else {
+                    cell.textContent = '-';
+                    cell.style.color = '#7f8c8d';
+                }
+            });
+        }
+
+        function exportConfig() {
+            const config = {
+                model: "CAAD Optimo",
+                size: document.getElementById('currentSize').textContent,
+                geometry: currentGeometry,
+                material: materials[document.getElementById('material').value],
+                calculated_mass: document.getElementById('frameMass').textContent + 'g',
+                fea_results: {
+                    sprint: {
+                        stress: document.getElementById('fea_sprint_stress').value || null,
+                        displacement: document.getElementById('fea_sprint_disp').value || null,
+                        safety_factor: document.getElementById('fea_sprint_sf').value || null
+                    },
+                    climbing: {
+                        stress: document.getElementById('fea_climb_stress').value || null,
+                        displacement: document.getElementById('fea_climb_disp').value || null,
+                        safety_factor: document.getElementById('fea_climb_sf').value || null
+                    },
+                    braking: {
+                        stress: document.getElementById('fea_brake_stress').value || null,
+                        displacement: document.getElementById('fea_brake_disp').value || null,
+                        safety_factor: document.getElementById('fea_brake_sf').value || null
+                    }
+                },
+                timestamp: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(config, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `caad_optimo_config_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            alert('Configuration exported successfully!');
+        }
+
+        function exportCSV() {
+            let csv = 'Dimension,Code,Value,Unit\n';
+            const labels = {
+                A: 'Seat Tube Length', B: 'Top Tube Horizontal', D: 'Head Tube Angle', 
+                E: 'Seat Tube Angle', F: 'Standover', G: 'Head Tube Length',
+                H: 'Wheelbase', J: 'Chain Stay Length', K: 'Bottom Bracket Drop',
+                M: 'Fork Rake', O: 'Stack', P: 'Reach'
+            };
+            
+            Object.keys(currentGeometry).forEach(dim => {
+                const unit = ['D', 'E'].includes(dim) ? '°' : 'cm';
+                csv += `${labels[dim]},${dim},${currentGeometry[dim]},${unit}\n`;
+            });
+            
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `caad_optimo_geometry_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            loadSize(51);
+            calculateMass();
+            init3DViewer();
+        });
+
+        // 3D Viewer Setup
+        let scene, camera, renderer, frameModel, controls;
+
+        function init3DViewer() {
+            const container = document.getElementById('render3d');
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf8f9fa);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(
+                45,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                2000
+            );
+            camera.position.set(100, 50, 100);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            container.innerHTML = ''; // Clear placeholder
+            container.appendChild(renderer.domElement);
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight1.position.set(50, 50, 50);
+            scene.add(dirLight1);
+            
+            const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+            dirLight2.position.set(-50, 30, -50);
+            scene.add(dirLight2);
+            
+            // Grid
+            const gridHelper = new THREE.GridHelper(200, 20, 0xcccccc, 0xeeeeee);
+            scene.add(gridHelper);
+            
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Load STL with progress tracking
+            const loader = new THREE.STLLoader();
+            const loadStartTime = Date.now();
+            
+            // Update status
+            document.getElementById('status-text').textContent = 'Downloading 3D Model...';
+            document.getElementById('status-details').textContent = 'Loading G205834-56.stl (128 MB) - Please wait 20-40 seconds...';
+            
+            loader.load('models/3d/G205834-56.stl', 
+                function(geometry) {
+                    // Success callback
+                    const loadTime = ((Date.now() - loadStartTime) / 1000).toFixed(1);
+                    
+                    document.getElementById('load-percent').textContent = '90';
+                    document.getElementById('load-detail').textContent = 'Processing geometry...';
+                    document.getElementById('status-text').textContent = 'Processing Model...';
+                    
+                    const material = new THREE.MeshPhongMaterial({
+                        color: 0x222222,
+                        specular: 0x111111,
+                        shininess: 200
+                    });
+                    
+                    frameModel = new THREE.Mesh(geometry, material);
+                    
+                    // Center the model
+                    geometry.computeBoundingBox();
+                    const center = geometry.boundingBox.getCenter(new THREE.Vector3());
+                    frameModel.geometry.translate(-center.x, -center.y, -center.z);
+                    geometry.computeVertexNormals();
+                    
+                    scene.add(frameModel);
+                    
+                    // Auto-fit camera
+                    const box = new THREE.Box3().setFromObject(frameModel);
+                    const size = box.getSize(new THREE.Vector3());
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+                    cameraZ *= 1.5;
+                    
+                    camera.position.set(cameraZ, cameraZ * 0.5, cameraZ);
+                    camera.lookAt(0, 0, 0);
+                    
+                    // Hide loading, show success
+                    document.getElementById('loading-placeholder').style.display = 'none';
+                    document.getElementById('status-icon').textContent = '✅';
+                    document.getElementById('status-text').textContent = '3D Model Loaded!';
+                    const triangles = (geometry.attributes.position.count / 3).toFixed(0);
+                    document.getElementById('status-details').textContent = `Loaded in ${loadTime}s | ${parseInt(triangles).toLocaleString()} triangles | Use mouse to interact`;
+                    
+                    console.log('✅ CAAD Optimo frame loaded successfully!');
+                    console.log(`Load time: ${loadTime}s`);
+                    console.log(`Triangles: ${triangles}`);
+                }, 
+                function(xhr) {
+                    // Progress callback
+                    if (xhr.lengthComputable) {
+                        const percent = Math.floor((xhr.loaded / xhr.total) * 85);
+                        document.getElementById('load-percent').textContent = percent;
+                        const mbLoaded = (xhr.loaded / 1024 / 1024).toFixed(1);
+                        const mbTotal = (xhr.total / 1024 / 1024).toFixed(1);
+                        document.getElementById('load-detail').textContent = `${mbLoaded} MB / ${mbTotal} MB`;
+                        console.log(`Loading: ${percent}%`);
+                    }
+                },
+                function(error) {
+                    // Error callback
+                    console.error('Error loading STL:', error);
+                    document.getElementById('loading-placeholder').innerHTML = 
+                        '<div style="color: #e74c3c; text-align: center;">' +
+                        '<div style="font-size: 3rem;">❌</div>' +
+                        '<div style="font-size: 1.2rem; margin-top: 15px;">Error Loading 3D Model</div>' +
+                        '<div style="font-size: 0.9rem; margin-top: 10px;">Check browser console (F12) for details</div>' +
+                        '</div>';
+                    document.getElementById('status-icon').textContent = '❌';
+                    document.getElementById('status-text').textContent = 'Failed to Load Model';
+                    document.getElementById('status-details').textContent = 'Check console for error details';
+                }
+            );
+            
+            // Animation loop
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            if (controls) controls.update();
+            if (frameModel) frameModel.rotation.y += 0.001; // Slow rotation
+            renderer.render(scene, camera);
+        }
+        
+        // Update material visualization
+        const originalMaterialChange = document.getElementById('material').onchange;
+        document.getElementById('material').onchange = function() {
+            calculateMass();
+            if (frameModel) {
+                const mat = materials[this.value];
+                const materialColors = {
+                    carbon_high: 0x1a1a1a,
+                    carbon_mid: 0x222222,
+                    aluminum_6061: 0xcccccc,
+                    aluminum_7075: 0xaaaaaa
+                };
+                frameModel.material.color.setHex(materialColors[this.value] || 0x222222);
+            }
+        };
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                const container = document.getElementById('render3d');
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        });
+    </script>
+</body>
+</html>

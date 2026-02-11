@@ -1,0 +1,160 @@
+# 📋 FEA DATA COLLECTION TEMPLATE
+# Fill this out as you run each study in SolidWorks
+# Just replace the ___ with your actual values
+
+==================================================
+LOAD CASE 1: SEATED PEDALING
+==================================================
+Applied Forces:
+  - Saddle: 700 N (downward)
+  - Pedal: 350 N (downward + rearward)
+
+Results:
+  Max von Mises Stress: ___ MPa
+  Location: _______________
+  
+  Max Displacement: ___ mm
+  Location: _______________
+  
+  Min Safety Factor: ___
+  Location: _______________
+  
+  Vertical Compliance (top tube center displacement): ___ mm
+  Horizontal Stiffness (BB lateral stiffness): ___ N/mm
+
+Critical Locations Observed:
+  1. _______________
+  2. _______________
+  3. _______________
+
+Screenshot Files Saved:
+  ☐ stress_viz_case1.png
+  ☐ displacement_viz_case1.png
+  ☐ safety_factor_case1.png
+
+==================================================
+LOAD CASE 2: STANDING SPRINT
+==================================================
+Applied Forces:
+  - Saddle: 900 N (downward)
+  - Pedal: 1200 N (downward + rearward)
+
+Results:
+  Max von Mises Stress: ___ MPa
+  Location: _______________
+  
+  Max Displacement: ___ mm
+  Location: _______________
+  
+  Min Safety Factor: ___
+  Location: _______________
+  
+  Vertical Compliance: ___ mm
+  Horizontal Stiffness: ___ N/mm
+
+Critical Locations Observed:
+  1. _______________
+  2. _______________
+  3. _______________
+
+Screenshot Files Saved:
+  ☐ stress_viz_case2.png
+  ☐ displacement_viz_case2.png
+  ☐ safety_factor_case2.png
+
+==================================================
+LOAD CASE 3: OUT-OF-SADDLE CLIMBING
+==================================================
+Applied Forces:
+  - Saddle: 500 N (downward)
+  - Handlebars: 300 N (rearward at head tube)
+  - Pedal: 800 N (downward + rearward)
+
+Results:
+  Max von Mises Stress: ___ MPa
+  Location: _______________
+  
+  Max Displacement: ___ mm
+  Location: _______________
+  
+  Min Safety Factor: ___
+  Location: _______________
+  
+  Vertical Compliance: ___ mm
+  Horizontal Stiffness: ___ N/mm
+
+Critical Locations Observed:
+  1. _______________
+  2. _______________
+  3. _______________
+
+Screenshot Files Saved:
+  ☐ stress_viz_case3.png
+  ☐ displacement_viz_case3.png
+  ☐ safety_factor_case3.png
+
+==================================================
+LOAD CASE 4: IMPACT (POTHOLE/BUMP)
+==================================================
+Applied Forces:
+  - Fork crown/head tube: 2500 N (upward, simulating 3g impact)
+
+Results:
+  Max von Mises Stress: ___ MPa
+  Location: _______________
+  
+  Max Displacement: ___ mm
+  Location: _______________
+  
+  Min Safety Factor: ___
+  Location: _______________
+  
+  Vertical Compliance: ___ mm
+  Horizontal Stiffness: ___ N/mm
+
+Critical Locations Observed:
+  1. _______________
+  2. _______________
+  3. _______________
+
+Screenshot Files Saved:
+  ☐ stress_viz_case4.png
+  ☐ displacement_viz_case4.png
+  ☐ safety_factor_case4.png
+
+==================================================
+MATERIAL PROPERTIES USED
+==================================================
+Material Name: _______________
+Young's Modulus: ___ GPa
+Yield Strength: ___ MPa
+Density: ___ kg/m³
+Poisson's Ratio: ___
+
+Frame Specifications:
+  Frame Size: ___ cm
+  Tube Diameter (average): ___ mm
+  Wall Thickness (average): ___ mm
+  Estimated Frame Mass: ___ g
+
+==================================================
+MESH INFORMATION
+==================================================
+Total Nodes: ___
+Total Elements: ___
+Element Size: ___ mm
+Mesh Quality: ☐ High  ☐ Medium  ☐ Draft
+
+==================================================
+NOTES & OBSERVATIONS
+==================================================
+(Add any observations, concerns, or interesting findings)
+
+_______________________________________________
+_______________________________________________
+_______________________________________________
+
+==================================================
+ONCE COMPLETE, SEND THIS FILE TO ME!
+==================================================
+I'll convert it into JSON and integrate into the website

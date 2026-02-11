@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAAD Optimo 3D Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a1a;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 8px;
+            z-index: 100;
+            max-width: 300px;
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .controls {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #444;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 0.9rem;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+    
+    <div id="info">
+        <h1>🚴 CAAD Optimo Frame</h1>
+        <p id="status">Loading 3D model...</p>
+        <div class="controls">
+            <p style="font-size: 0.9rem; margin-bottom: 10px;">
+                <strong>Controls:</strong><br>
+                • Drag to rotate<br>
+                • Scroll to zoom<br>
+                • Right-click to pan
+            </p>
+            <button onclick="resetCamera()">Reset View</button>
+            <button onclick="toggleRotation()">⏸️ Pause</button>
+        </div>
+    </div>
+    
+    <div id="loading">
+        <div class="spinner"></div>
+        <div>Loading 3D Model...</div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'https://unpkg.com/three@0.152.0/build/three.module.js';
+        import { STLLoader } from 'https://unpkg.com/three@0.152.0/examples/jsm/loaders/STLLoader.js';
+        import { OrbitControls } from 'https://unpkg.com/three@0.152.0/examples/jsm/controls/OrbitControls.js';
+
+        let scene, camera, renderer, frameModel, controls;
+        let autoRotate = true;
+        
+        function init() {
+            const container = document.getElementById('container');
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a1a);
+            scene.fog = new THREE.Fog(0x1a1a1a, 100, 1000);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(
+                50,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                2000
+            );
+            camera.position.set(150, 100, 150);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+            
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight1.position.set(100, 100, 100);
+            dirLight1.castShadow = true;
+            scene.add(dirLight1);
+            
+            const dirLight2 = new THREE.DirectionalLight(0x6699ff, 0.4);
+            dirLight2.position.set(-100, 50, -100);
+            scene.add(dirLight2);
+            
+            const spotLight = new THREE.SpotLight(0xffffff, 0.5);
+            spotLight.position.set(0, 200, 0);
+            spotLight.angle = Math.PI / 4;
+            spotLight.penumbra = 0.1;
+            spotLight.castShadow = true;
+            scene.add(spotLight);
+            
+            // Grid
+            const gridHelper = new THREE.GridHelper(400, 40, 0x444444, 0x222222);
+            scene.add(gridHelper);
+            
+            // Orbit Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 50;
+            controls.maxDistance = 500;
+            
+            // Load STL
+            loadModel();
+            
+            // Handle resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Start animation
+            animate();
+        }
+        
+        function loadModel() {
+            const loader = new STLLoader();
+            
+            loader.load(
+                'models/3d/G205834-56.stl',
+                function(geometry) {
+                    // Hide loading
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    // Create material
+                    const material = new THREE.MeshPhongMaterial({
+                        color: 0x222222,
+                        specular: 0x333333,
+                        shininess: 100,
+                        flatShading: false
+                    });
+                    
+                    // Create mesh
+                    frameModel = new THREE.Mesh(geometry, material);
+                    frameModel.castShadow = true;
+                    frameModel.receiveShadow = true;
+                    
+                    // Center the model
+                    geometry.computeBoundingBox();
+                    const center = new THREE.Vector3();
+                    geometry.boundingBox.getCenter(center);
+                    geometry.translate(-center.x, -center.y, -center.z);
+                    
+                    // Compute normals for better lighting
+                    geometry.computeVertexNormals();
+                    
+                    scene.add(frameModel);
+                    
+                    // Auto-fit camera
+                    fitCameraToModel();
+                    
+                    // Update status
+                    document.getElementById('status').innerHTML = '✅ Model loaded successfully!';
+                    
+                    console.log('✅ Frame loaded!');
+                    console.log('Vertices:', geometry.attributes.position.count);
+                    console.log('Triangles:', geometry.attributes.position.count / 3);
+                },
+                function(xhr) {
+                    const percent = (xhr.loaded / xhr.total * 100).toFixed(0);
+                    document.getElementById('status').textContent = `Loading: ${percent}%`;
+                },
+                function(error) {
+                    console.error('Error loading STL:', error);
+                    document.getElementById('loading').innerHTML = 
+                        '<div style="color: #e74c3c;">❌ Error loading 3D model</div>' +
+                        '<div style="font-size: 0.9rem; margin-top: 10px;">Check console for details</div>';
+                    document.getElementById('status').innerHTML = '❌ Failed to load model';
+                }
+            );
+        }
+        
+        function fitCameraToModel() {
+            if (!frameModel) return;
+            
+            const box = new THREE.Box3().setFromObject(frameModel);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+            
+            cameraZ *= 2; // Add some padding
+            
+            camera.position.set(cameraZ * 0.8, cameraZ * 0.4, cameraZ * 0.8);
+            camera.lookAt(center);
+            
+            controls.target.copy(center);
+            controls.update();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Auto-rotation
+            if (autoRotate && frameModel) {
+                frameModel.rotation.y += 0.003;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Global functions
+        window.resetCamera = function() {
+            fitCameraToModel();
+        };
+        
+        window.toggleRotation = function() {
+            autoRotate = !autoRotate;
+            event.target.textContent = autoRotate ? '⏸️ Pause' : '▶️ Play';
+        };
+        
+        // Start
+        init();
+    </script>
+</body>
+</html>

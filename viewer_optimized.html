@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAAD Optimo - Optimized Viewer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            overflow: hidden;
+        }
+        
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+        
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader {
+            width: 100px;
+            height: 100px;
+            border: 8px solid rgba(255,255,255,0.1);
+            border-top: 8px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #progress {
+            margin-top: 30px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        #status {
+            margin-top: 15px;
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.7);
+            max-width: 500px;
+            text-align: center;
+            padding: 0 20px;
+        }
+        
+        #details {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.5);
+            font-family: 'Courier New', monospace;
+        }
+        
+        #container {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            max-width: 300px;
+        }
+        
+        h1 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #3498db;
+        }
+        
+        .info-item {
+            margin: 8px 0;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .label { color: rgba(255,255,255,0.6); }
+        .value { 
+            color: #3498db; 
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        .controls-help {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div id="progress">0%</div>
+        <div id="status">Initializing 3D viewer...</div>
+        <div id="details"></div>
+    </div>
+    
+    <div id="container"></div>
+    
+    <div id="controls">
+        <h1>🚴 CAAD Optimo</h1>
+        <div class="info-item">
+            <span class="label">File Size:</span>
+            <span class="value" id="fileSize">--</span>
+        </div>
+        <div class="info-item">
+            <span class="label">Triangles:</span>
+            <span class="value" id="triangles">--</span>
+        </div>
+        <div class="info-item">
+            <span class="label">Load Time:</span>
+            <span class="value" id="loadTime">--</span>
+        </div>
+        <button onclick="resetView()">🔄 Reset View</button>
+        <button onclick="toggleRotation()">⏸️ Pause Rotation</button>
+        <button onclick="toggleWireframe()">🔲 Wireframe</button>
+        <div class="controls-help">
+            <strong>Controls:</strong><br>
+            • Drag to rotate<br>
+            • Scroll to zoom<br>
+            • Right-click to pan
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+        import { STLLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/STLLoader.js';
+        import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+        let scene, camera, renderer, model, controls;
+        let autoRotate = true;
+        const startTime = Date.now();
+
+        // Initialize
+        const container = document.getElementById('container');
+        
+        // Scene
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x16213e);
+        scene.fog = new THREE.Fog(0x16213e, 200, 1000);
+        
+        // Camera
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(200, 100, 200);
+        
+        // Renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Limit for performance
+        container.appendChild(renderer.domElement);
+        
+        updateStatus('Setting up lights...');
+        
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight1.position.set(100, 100, 100);
+        scene.add(dirLight1);
+        
+        const dirLight2 = new THREE.DirectionalLight(0x4488ff, 0.3);
+        dirLight2.position.set(-100, 50, -50);
+        scene.add(dirLight2);
+        
+        // Grid
+        const grid = new THREE.GridHelper(400, 40, 0x444444, 0x222222);
+        scene.add(grid);
+        
+        // Controls
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 50;
+        controls.maxDistance = 800;
+        
+        updateStatus('Loading 3D model...');
+        updateDetails('Please wait, this may take 20-40 seconds for large files');
+        
+        // Load STL with progress tracking
+        const loader = new STLLoader();
+        
+        loader.load(
+            'models/3d/G205834-56.stl',
+            function(geometry) {
+                const loadTime = ((Date.now() - startTime) / 1000).toFixed(1);
+                
+                updateStatus('Processing geometry...');
+                updateProgress(90);
+                
+                // Create material
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0x333333,
+                    specular: 0x444444,
+                    shininess: 60,
+                    flatShading: false
+                });
+                
+                model = new THREE.Mesh(geometry, material);
+                
+                // Center
+                geometry.computeBoundingBox();
+                const center = new THREE.Vector3();
+                geometry.boundingBox.getCenter(center);
+                geometry.translate(-center.x, -center.y, -center.z);
+                geometry.computeVertexNormals();
+                
+                scene.add(model);
+                
+                // Fit camera
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                camera.position.set(maxDim * 1.2, maxDim * 0.6, maxDim * 1.2);
+                camera.lookAt(0, 0, 0);
+                controls.update();
+                
+                // Update UI
+                const triangles = (geometry.attributes.position.count / 3).toFixed(0);
+                document.getElementById('triangles').textContent = parseInt(triangles).toLocaleString();
+                document.getElementById('loadTime').textContent = loadTime + 's';
+                document.getElementById('fileSize').textContent = '128 MB';
+                
+                updateProgress(100);
+                updateStatus('Success! Model loaded');
+                
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                }, 500);
+                
+                console.log('✅ Model loaded successfully!');
+                console.log('Triangles:', triangles);
+                console.log('Load time:', loadTime + 's');
+            },
+            function(xhr) {
+                if (xhr.lengthComputable) {
+                    const percent = Math.floor((xhr.loaded / xhr.total) * 85);
+                    updateProgress(percent);
+                    updateStatus(`Loading model... ${(xhr.loaded / 1024 / 1024).toFixed(1)} MB`);
+                }
+            },
+            function(error) {
+                console.error('Error:', error);
+                updateStatus('❌ Error loading model');
+                updateDetails('Check console (F12) for details');
+            }
+        );
+        
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+            if (model && autoRotate) {
+                model.rotation.y += 0.002;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+        
+        // Helper functions
+        function updateProgress(percent) {
+            document.getElementById('progress').textContent = percent + '%';
+        }
+        
+        function updateStatus(msg) {
+            document.getElementById('status').textContent = msg;
+        }
+        
+        function updateDetails(msg) {
+            document.getElementById('details').textContent = msg;
+        }
+        
+        // Global functions
+        window.resetView = function() {
+            if (model) {
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                camera.position.set(maxDim * 1.2, maxDim * 0.6, maxDim * 1.2);
+                camera.lookAt(0, 0, 0);
+                controls.update();
+            }
+        };
+        
+        window.toggleRotation = function() {
+            autoRotate = !autoRotate;
+            event.target.textContent = autoRotate ? '⏸️ Pause Rotation' : '▶️ Play Rotation';
+        };
+        
+        window.toggleWireframe = function() {
+            if (model) {
+                model.material.wireframe = !model.material.wireframe;
+                event.target.textContent = model.material.wireframe ? '🔲 Solid' : '🔲 Wireframe';
+            }
+        };
+        
+        // Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
